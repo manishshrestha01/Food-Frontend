@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Navbar from "../../../global/components/navbar/Navbar";
 import Footer from "../../../global/components/navbar/Footer";
 import { useDispatch, useSelector } from "react-redux";
-import { add } from "../../../store/cartSlice";
+import { addToCart } from "../../../store/cartSlice";
 import { fetchProducts } from "../../../store/productSlice";
+import { STATUS } from "../../../global/status/status";
 import { useNavigate } from "react-router-dom";
 
 const FALLBACK_IMG =
@@ -12,21 +13,41 @@ const FALLBACK_IMG =
 export default function Product() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { data: products, status } = useSelector((state) => state.product);
+  const { data: products, status, message } = useSelector((state) => state.product);
+  const { token } = useSelector((state) => state.auth);
 
   useEffect(() => {
     dispatch(fetchProducts());
-  }, []);
+  }, [dispatch]);
 
-  const addToCart = (product) => {
-    // Dispatch the add action to the Redux store
-    dispatch(add(product));
+  // The backend cart needs a logged-in user.
+  const handleAddToCart = (product) => {
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+    dispatch(addToCart(product));
   };
 
   return (
     <>
       <Navbar />
       <main className="min-h-screen w-full bg-slate-100 dark:bg-slate-950 pt-24 pb-16 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto">
+          {status === STATUS.LOADING && (
+            <p className="text-center text-slate-600 dark:text-slate-400">Loading products…</p>
+          )}
+          {status === STATUS.ERROR && (
+            <p className="text-center text-red-600 dark:text-red-400">
+              {message || "Could not load products. Is the backend running?"}
+            </p>
+          )}
+          {status === STATUS.SUCCESS && products.length === 0 && (
+            <p className="text-center text-slate-600 dark:text-slate-400">
+              No products yet.
+            </p>
+          )}
+        </div>
         <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 items-start">
           {products.map((product) => {
             const isPdf = product.productImage?.toLowerCase().endsWith(".pdf");
@@ -71,7 +92,7 @@ export default function Product() {
 
                 <div className="mt-4 px-5 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-t border-slate-200/80 dark:border-slate-800">
                   <button
-                    onClick={() => addToCart(product)}
+                    onClick={() => handleAddToCart(product)}
                     className="w-full flex justify-between items-center font-semibold text-sm text-slate-800 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                   >
                     <span>Add to Cart</span>

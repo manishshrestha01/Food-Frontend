@@ -1,41 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import Navbar from "../../global/components/navbar/Navbar";
 import Footer from "../../global/components/navbar/Footer";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { addToCart, removeFromCart } from "../../store/cartSlice";
 
 const FALLBACK_IMG =
    "https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w0NzEyNjZ8MHwxfHNlYXJjaHw1fHxzbmVha2Vyc3xlbnwwfDB8fHwxNzEyMjIzNDAyfDA&ixlib=rb-4.0.3&q=80&w=1080";
-
-const ITEMS = [
-   {
-      id: "field-high",
-      name: "Field High",
-      variant: "Stone · US 9",
-      image: "https://readymadeui.com/images/product10.webp",
-      price: 148,
-      max: 6,
-      qty: 1,
-   },
-   {
-      id: "arlo",
-      name: "Arlo sunglasses",
-      variant: "Tortoise · Polarised",
-      image: "https://readymadeui.com/images/sunglass1.webp",
-      price: 85,
-      max: 3,
-      low: true,
-      qty: 1,
-   },
-   {
-      id: "canvas-low",
-      name: "Canvas Low",
-      variant: "Black · US 9",
-      image: "https://readymadeui.com/images/product14.webp",
-      price: 68,
-      max: 8,
-      qty: 1,
-   },
-];
 
 // Delivery is free from $325 after discounts, otherwise $9.95; tax is estimated
 // at 8% until the address is known; WELCOME10 takes 10% off.
@@ -73,6 +43,7 @@ function normalizeCartItem(raw, index) {
 }
 
 export default function CartPageWithSummary() {
+   const dispatch = useDispatch();
    const reduxCart = useSelector((state) => state.cart);
    const reduxItems = Array.isArray(reduxCart)
       ? reduxCart
@@ -80,9 +51,7 @@ export default function CartPageWithSummary() {
         ? reduxCart.items
         : [];
 
-   const [lines, setLines] = useState(() =>
-      reduxItems.length > 0 ? reduxItems.map(normalizeCartItem) : ITEMS
-   );
+   const [lines, setLines] = useState(() => reduxItems.map(normalizeCartItem));
    const [typed, setTyped] = useState({});
    const [message, setMessage] = useState("");
    const refs = useRef({});
@@ -176,6 +145,7 @@ export default function CartPageWithSummary() {
    };
 
    const remove = (p) => {
+      dispatch(removeFromCart(p.id));
       const next = change(p, { removed: true });
       setLines(next);
       setMessage(`${p.name} removed. Total ${money(totalsOf(next).total)}.`);
@@ -183,6 +153,7 @@ export default function CartPageWithSummary() {
    };
 
    const restore = (p) => {
+      dispatch(addToCart(p));
       const next = change(p, { removed: false });
       setLines(next);
       setMessage(`${p.name} is back. Total ${money(totalsOf(next).total)}.`);

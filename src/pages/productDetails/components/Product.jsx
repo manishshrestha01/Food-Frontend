@@ -1,33 +1,46 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import { fetchSingleProduct } from "../../../store/productSlice";
+import { addToCart } from "../../../store/cartSlice";
 
 const FALLBACK_IMG =
   "https://images.unsplash.com/photo-1542291026-7eec264c27ff?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w0NzEyNjZ8MHwxfHNlYXJjaHw1fHxzbmVha2Vyc3xlbnwwfDB8fHwxNzEyMjIzNDAyfDA&ixlib=rb-4.0.3&q=80&w=1080";
 
 export default function Product({ id: productId }) {
-  const { selectedProduct: product, status } = useSelector(
+  const { selectedProduct: product } = useSelector(
     (state) => state.product,
   );
+  const { token } = useSelector((state) => state.auth);
   const review = product.reviews;
-  console.log("review", review);
-  // console.log("product", product);
+  const navigate = useNavigate();
   const dispatch = useDispatch();
   useEffect(() => {
     dispatch(fetchSingleProduct(productId));
-  }, []);
+  }, [dispatch, productId]);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [saved, setSaved] = useState(false);
   const [message, setMessage] = useState("");
 
+  const inStock = Math.max(1, Number(product.productQuantity) || 1);
+
   const changeQty = (n) => {
-    setQty(Math.max(1, Math.min(product.productQuantity, n)));
+    setQty(Math.max(1, Math.min(inStock, n)));
     setAdded(false);
   };
-  const add = () => {
-    setAdded(true);
-    setMessage(`Added to your cart: ${product.productName}.`);
+  const add = async () => {
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+    const result = await dispatch(addToCart(product));
+    setAdded(Boolean(result?.ok));
+    setMessage(
+      result?.ok
+        ? `Added to your cart: ${product.productName}.`
+        : "Could not add the item to your cart.",
+    );
   };
   const toggleSaved = () => {
     setSaved(!saved);
@@ -48,8 +61,16 @@ export default function Product({ id: productId }) {
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-neutral-100 dark:bg-neutral-900 dark:ring-1 dark:ring-neutral-800">
               <img
                 id="pv-config-photo"
-                src={FALLBACK_IMG || product.productImage}
-                alt={product.productImage}
+                src={
+                  product.productImage &&
+                  !product.productImage.toLowerCase().endsWith(".pdf")
+                    ? product.productImage
+                    : FALLBACK_IMG
+                }
+                alt={product.productName || "Product photo"}
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_IMG;
+                }}
                 className="size-full object-contain p-6 sm:p-12"
               />
             </div>
@@ -145,14 +166,27 @@ export default function Product({ id: productId }) {
                 </span>
                 <span aria-hidden="true">
                   <span className="font-medium text-neutral-950 dark:text-neutral-50">
-                    4.7
+                    {review?.length
+                      ? (
+                          review.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+                          review.length
+                        ).toFixed(1)
+                      : "0.0"}
                   </span>{" "}
                   ·{" "}
                   <span className="underline underline-offset-4">
                     {review && `${review.length}`} reviews 
                   </span>
                 </span>
-                <span className="sr-only">4.7 out of 5, {review && `(${review.length})`} reviews</span>
+                <span className="sr-only">
+                  {review?.length
+                    ? (
+                        review.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) /
+                        review.length
+                      ).toFixed(1)
+                    : "0.0"}{" "}
+                  out of 5, {review?.length || 0} reviews
+                </span>
               </a>
             </div>
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -205,7 +239,7 @@ export default function Product({ id: productId }) {
                   type="button"
                   id="pv-config-plus"
                   aria-label="One more"
-                  disabled={qty >= 5}
+                  disabled={qty >= inStock}
                   onClick={() => changeQty(qty + 1)}
                   className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-neutral-600 transition-colors duration-150 hover:text-neutral-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-950 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-neutral-600 dark:text-neutral-400 dark:hover:text-neutral-50 dark:focus-visible:outline-zinc-50 dark:disabled:hover:text-neutral-400"
                 >

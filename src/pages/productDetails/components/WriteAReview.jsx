@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useParams } from "react-router-dom";
+import { createReview, fetchSingleProduct } from "../../../store/productSlice";
 
 const WORDS = ["Choose 1 to 5 stars", "Poor", "Fair", "Good", "Very good", "Excellent"];
 const LIMIT = 10 * 1024 * 1024;
@@ -6,6 +9,13 @@ const MAX = 4;
 const left = (n) => `${n.toLocaleString("en-US")} ${n === 1 ? "character" : "characters"} left`;
 
 export default function WriteAReview() {
+   const { id: productId } = useParams();
+   const dispatch = useDispatch();
+   const { selectedProduct: product } = useSelector((state) => state.product);
+   const [submitError, setSubmitError] = useState("");
+   useEffect(() => {
+      if (productId) dispatch(fetchSingleProduct(productId));
+   }, [dispatch, productId]);
    // The chosen star, and the one under the pointer while it hovers (0 = none).
    const [rating, setRating] = useState(0);
    const [hover, setHover] = useState(0);
@@ -113,14 +123,32 @@ export default function WriteAReview() {
 
    // Submitting: the button works at the same width, then the thank-you takes the form's place and
    // takes focus. Edit your review brings the form back as it was.
-   const onSubmit = (event) => {
+   const onSubmit = async (event) => {
       event.preventDefault();
       if (step !== "form") return;
+      if (!productId) {
+         setSubmitError("Open a product page and choose Write a review.");
+         return;
+      }
+      const form = event.currentTarget;
+      const title = form.elements.title?.value.trim() ?? "";
+      const body = form.elements.review?.value.trim() ?? "";
+      setSubmitError("");
       setStep("busy");
-      timer.current = setTimeout(() => {
-         setShownName(nameRef.current.value.trim());
+      const result = await dispatch(
+         createReview({
+            productId,
+            rating,
+            comment: title ? `${title}\n\n${body}` : body,
+         }),
+      );
+      if (result?.ok) {
+         setShownName(nameRef.current?.value.trim() || "You");
          setStep("done");
-      }, 1000);
+      } else {
+         setSubmitError(result?.message || "Could not post your review. Try again.");
+         setStep("form");
+      }
    };
    const edit = () => {
       edited.current = true;
@@ -138,11 +166,11 @@ export default function WriteAReview() {
                   <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">Your review helps other runners choose. It takes about two minutes.</p>
                   <div className="mt-6 flex items-center gap-4 rounded-xl bg-neutral-100 p-3 dark:bg-neutral-800">
                      <div className="size-14 shrink-0 rounded-lg bg-white p-1.5 shadow-xs ring-1 ring-neutral-950/5 dark:bg-neutral-700 dark:ring-white/5">
-                        <img src="https://readymadeui.com/images/product12.webp" alt="Navy knit running shoe with a white air sole" className="size-full object-contain" />
+                        <img src={product?.productImage || "https://readymadeui.com/images/product12.webp"} alt={product?.productName || "Product"} onError={(e) => { e.currentTarget.src = "https://readymadeui.com/images/product12.webp"; }} className="size-full object-contain" />
                      </div>
                      <div className="min-w-0 text-sm">
-                        <p className="font-medium text-neutral-950 dark:text-neutral-50">Lumora Air Runner</p>
-                        <p className="text-neutral-600 dark:text-neutral-400">Navy · UK 9 · Delivered <time dateTime="2026-10-12">Oct 12</time></p>
+                        <p className="font-medium text-neutral-950 dark:text-neutral-50">{product?.productName || "Product"}</p>
+                        <p className="text-neutral-600 capitalize dark:text-neutral-400">{product?.productStatus || ""}</p>
                      </div>
                   </div>
 
@@ -221,6 +249,9 @@ export default function WriteAReview() {
                   </div>
 
                   <div className="mt-8 flex flex-col gap-4 border-t border-neutral-200 pt-6 sm:flex-row sm:items-center dark:border-neutral-800">
+                     {submitError && (
+                        <p role="alert" className="flex items-center gap-1.5 text-[13px] text-red-700 sm:order-last sm:basis-full dark:text-red-400">{submitError}</p>
+                     )}
                      <button type="submit" id="pr-write-submit" aria-busy={step === "busy" ? "true" : undefined} className="group inline-grid h-10 w-full cursor-pointer place-items-center rounded-lg bg-zinc-950 px-4 text-sm font-medium whitespace-nowrap text-white shadow-xs transition-colors duration-150 hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 active:translate-y-px disabled:cursor-not-allowed motion-reduce:transition-none sm:w-auto sm:min-w-40 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 dark:focus-visible:outline-zinc-50">
                         <span className="col-start-1 row-start-1 flex items-center gap-2 group-aria-busy:invisible">Submit review</span>
                         <span className="invisible col-start-1 row-start-1 flex items-center gap-2 group-aria-busy:visible"><svg className="size-4 animate-spin motion-reduce:animate-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>Submitting…</span>

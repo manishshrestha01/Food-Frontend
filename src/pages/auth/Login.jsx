@@ -9,7 +9,7 @@ import { STATUS } from "../../global/status/status";
 export default function Login() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { status: authStatus } = useSelector((state) => state.auth);
+  const { status: authStatus, message } = useSelector((state) => state.auth);
 
   const [userData, setUserData] = useState({
     email: "",
@@ -141,8 +141,8 @@ export default function Login() {
                   <line x1="12" x2="12.01" y1="16" y2="16" />
                 </svg>
                 <p>
-                  That email and password don't match. Try again or reset your
-                  password.
+                  {message ||
+                    "That email and password don't match. Try again or reset your password."}
                 </p>
               </div>
               <div>

@@ -282,7 +282,7 @@ export default function Navbar({
 
                <div className="mt-auto flex items-center justify-between gap-2 border-t border-neutral-200 p-4 dark:border-neutral-800">
                   <a
-                     href="/login"
+                     href="/profile"
                      onClick={() => setOpen(false)}
                      className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-neutral-200 text-sm font-medium text-neutral-950 hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-50 dark:hover:bg-neutral-800"
                   >
@@ -348,7 +348,7 @@ export default function Navbar({
                   <div className="ml-auto flex items-center gap-2">
                      <ThemeToggle />
                      <a
-                        href="/login"
+                        href="/profile"
                         className="hidden h-9 items-center justify-center rounded-full border border-neutral-200 px-3.5 text-sm font-medium whitespace-nowrap text-neutral-950 transition-colors hover:bg-neutral-100 sm:inline-flex dark:border-neutral-800 dark:text-neutral-50 dark:hover:bg-neutral-800"
                      >
                         Profile
@@ -399,7 +399,7 @@ export default function Navbar({
                         <ThemeToggle />
                         <CartButton compact />
                         <a
-                           href="/login"
+                           href="/profile"
                            className="group hidden h-9 items-center gap-1 rounded-full border border-neutral-200/80 px-3 text-sm font-medium whitespace-nowrap text-neutral-950 transition-colors hover:bg-neutral-100 sm:inline-flex dark:border-neutral-700 dark:text-neutral-50 dark:hover:bg-neutral-800"
                         >
                            Profile

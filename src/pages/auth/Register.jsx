@@ -22,7 +22,9 @@ const emailProblem = (input) =>
 export default function Register() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { status: authStatus } = useSelector((state) => state.auth);
+  const { status: authStatus, message: authMessage } = useSelector(
+    (state) => state.auth,
+  );
 
   const [userData, setUserData] = useState({
     username: "",
@@ -49,7 +51,7 @@ export default function Register() {
       dispatch(setAuthStatus(null));
       navigate("/login");
     } else if (authStatus === STATUS.ERROR) {
-      alert("Error occurred while registering. Please try again.");
+      alert(authMessage || "Error occurred while registering. Please try again.");
       dispatch(setAuthStatus(null));
     }
   }, [authStatus, navigate, dispatch]);
@@ -61,7 +63,7 @@ export default function Register() {
   const [emailError, setEmailError] = useState("");
   // idle, busy (creating the account) or done (check your email)
   const [status, setStatus] = useState("idle");
-  const [address, setAddress] = useState("maya@northwind.com");
+  const [address] = useState("maya@northwind.com");
   const [left, setLeft] = useState(30);
   const [note, setNote] = useState("");
   const emailRef = useRef(null);
